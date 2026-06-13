@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#E9D8F4" />
+<title>Teman Kecil</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FBF7F0;
+    --peach:#FFE3D3;
+    --lavender:#E9D8F4;
+    --mint:#CDEBE0;
+    --highlight:#FFF6E9;
+    --ink:#5B5470;
+    --ink-soft:#8A82A0;
+    --warm:#FFB59E;
+    --rose:#F6C4D4;
+    --sky:#CFE3F2;
+    --shadow:rgba(91,84,112,.18);
+    --card:rgba(255,255,255,.55);
+    --card-line:rgba(255,255,255,.7);
+    --r:22px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{
+    font-family:"Nunito",system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(120% 80% at 20% 0%, var(--peach) 0%, transparent 55%),
+      radial-gradient(120% 90% at 90% 10%, var(--rose) 0%, transparent 50%),
+      radial-gradient(130% 120% at 50% 100%, var(--mint) 0%, transparent 60%),
+      linear-gradient(180deg, var(--lavender) 0%, #F3ECF8 45%, var(--paper) 100%);
+    user-select:none;-webkit-user-select:none;
+  }
+  /* paper grain */
+  .grain{position:fixed;inset:0;pointer-events:none;opacity:.07;mix-blend-mode:multiply;z-index:60}
+
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;max-width:520px;margin:0 auto;
+       padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+
+  /* ---------- top bar ---------- */
+  .top{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 6px}
+  .name-wrap{display:flex;flex-direction:column;line-height:1}
+  .pet-name{font-family:"Fraunces";font-weight:500;font-size:22px}
+  .day-label{font-size:12px;color:var(--ink-soft);font-weight:700;letter-spacing:.04em;margin-top:3px}
+  .coins{display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--card-line);
+         padding:7px 14px;border-radius:999px;font-weight:800;font-size:15px;backdrop-filter:blur(6px)}
+  .coins .c{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE9A8,#F2C14E);
+            box-shadow:inset 0 -2px 3px rgba(0,0,0,.12)}
+
+  /* ---------- stage ---------- */
+  .stage{flex:1;position:relative;perspective:900px;overflow:hidden}
+  .scene{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .4s ease-out}
+
+  .layer{position:absolute;left:50%;transform:translateX(-50%);will-change:transform}
+  .hill-back{bottom:14%;width:170%;height:60%;
+    background:radial-gradient(60% 100% at 50% 100%, #DCEFE4 0%, #CDEBE0 60%, transparent 100%);
+    filter:blur(2px);opacity:.9}
+  .hill-front{bottom:0;width:200%;height:42%;
+    background:radial-gradient(60% 100% at 50% 100%, #C2E6D6 0%, #AEDCC8 70%, transparent 100%)}
+  .blob-deco{position:absolute;border-radius:50%;filter:blur(1px);opacity:.6}
+
+  .pet-anchor{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);
+              display:flex;flex-direction:column;align-items:center;z-index:5}
+
+  /* trust aura : the signature element — relationship shown as light, never numbers */
+  .aura{position:absolute;left:50%;top:50%;width:300px;height:300px;border-radius:50%;
+        transform:translate(-50%,-46%);pointer-events:none;
+        background:radial-gradient(circle, var(--aura-col) 0%, transparent 62%);
+        opacity:var(--aura-op,.35);filter:blur(8px);transition:all 1.2s ease}
+
+  .pet-shadow{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);
+              width:120px;height:26px;border-radius:50%;
+              background:radial-gradient(circle,var(--shadow),transparent 70%);filter:blur(3px)}
+
+  .creature{width:200px;height:200px;position:relative;z-index:2;
+            animation:breathe 3.4s ease-in-out infinite;transform-origin:bottom center}
+  @keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.025,.985)}}
+
+  /* mood-driven motion */
+  .pet-anchor.m-happy .creature{animation:bounceJoy 1.4s ease-in-out infinite}
+  @keyframes bounceJoy{0%,100%{transform:translateY(0) scale(1,1)}30%{transform:translateY(-16px) scale(.97,1.05)}60%{transform:translateY(0) scale(1.04,.95)}}
+  .pet-anchor.m-sad .creature,.pet-anchor.m-cold .creature{animation:droop 5s ease-in-out infinite}
+  @keyframes droop{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+  .pet-anchor.m-tired .creature{animation:tiredsway 4.5s ease-in-out infinite}
+  @keyframes tiredsway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+  .pet-anchor.m-curious .creature{animation:perk 2.2s ease-in-out infinite}
+  @keyframes perk{0%,100%{transform:translateY(0) rotate(0)}40%{transform:translateY(-6px) rotate(3deg)}}
+  .pet-anchor.m-sleep .creature{animation:sleepbreathe 5s ease-in-out infinite}
+  @keyframes sleepbreathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.04,.94)}}
+
+  .creature svg{width:100%;height:100%;overflow:visible}
+  .react-pop{animation:pop .5s ease}
+  @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+  /* floating emote (hearts, zzz, ?, etc.) */
+  .emote{position:absolute;top:6px;left:60%;font-size:30px;z-index:6;pointer-events:none;
+         animation:floatUp 1.8s ease forwards}
+  @keyframes floatUp{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1}
+    100%{opacity:0;transform:translateY(-60px) scale(1.1)}}
+
+  /* ---------- feeling line ---------- */
+  .feeling{position:absolute;left:0;right:0;top:8%;text-align:center;padding:0 36px;z-index:5}
+  .feeling .said{font-family:"Fraunces";font-style:italic;font-size:21px;line-height:1.35;color:var(--ink);
+                 text-shadow:0 1px 0 rgba(255,255,255,.6)}
+  .feeling .hint{font-size:12.5px;color:var(--ink-soft);font-weight:700;margin-top:8px;letter-spacing:.02em}
+
+  /* ---------- tension banner ---------- */
+  .tension{margin:0 20px;background:var(--card);border:1px solid var(--card-line);backdrop-filter:blur(8px);
+           border-radius:16px;padding:12px 16px;font-size:13.5px;color:var(--ink);font-weight:600;
+           display:flex;gap:10px;align-items:flex-start;box-shadow:0 6px 18px var(--shadow);min-height:46px}
+  .tension .dot{width:8px;height:8px;border-radius:50%;background:var(--warm);margin-top:5px;flex:0 0 auto;
+                box-shadow:0 0 0 4px rgba(255,181,158,.25)}
+
+  /* ---------- actions ---------- */
+  .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:16px 20px 10px}
+  .act{appearance:none;border:none;cursor:pointer;border-radius:var(--r);padding:16px 8px 14px;
+       background:var(--card);border:1px solid var(--card-line);backdrop-filter:blur(8px);
+       box-shadow:0 8px 22px var(--shadow);display:flex;flex-direction:column;align-items:center;gap:8px;
+       transition:transform .12s ease, box-shadow .12s ease;color:var(--ink)}
+  .act:active{transform:translateY(3px) scale(.97);box-shadow:0 3px 10px var(--shadow)}
+  .act .ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:22px}
+  .act:nth-child(1) .ic{background:linear-gradient(160deg,#FFE3D3,#FFC9B0)}
+  .act:nth-child(2) .ic{background:linear-gradient(160deg,#E9D8F4,#D9BEF0)}
+  .act:nth-child(3) .ic{background:linear-gradient(160deg,#CFE3F2,#B6D6EE)}
+  .act .lab{font-weight:800;font-size:14.5px}
+  .act .sub{font-size:10.5px;color:var(--ink-soft);font-weight:700}
+
+  /* bottom nav */
+  .nav{display:flex;justify-content:center;gap:26px;padding:4px 0 14px}
+  .nav button{background:none;border:none;color:var(--ink-soft);font-weight:800;font-size:13px;
+              display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;opacity:.7}
+  .nav button.on{color:var(--ink);opacity:1}
+  .nav .ni{font-size:18px}
+
+  /* ---------- overlay (sheets) ---------- */
+  .scrim{position:fixed;inset:0;background:rgba(91,84,112,.32);backdrop-filter:blur(3px);z-index:80;
+         opacity:0;pointer-events:none;transition:opacity .25s}
+  .scrim.show{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;z-index:81;
+         background:linear-gradient(180deg,#FFFDFA,#F6EFFA);border-radius:26px 26px 0 0;
+         padding:10px 22px calc(24px + env(safe-area-inset-bottom));transform:translateY(110%);
+         transition:transform .32s cubic-bezier(.22,1,.36,1);box-shadow:0 -14px 40px rgba(91,84,112,.25)}
+  .sheet.show{transform:translateY(0)}
+  .grab{width:42px;height:5px;border-radius:999px;background:#E2D8EC;margin:6px auto 14px}
+  .sheet h3{font-family:"Fraunces";font-weight:500;margin:0 0 4px;font-size:20px}
+  .sheet p.s{margin:0 0 16px;color:var(--ink-soft);font-size:13px;font-weight:600}
+
+  .choices{display:flex;flex-direction:column;gap:10px}
+  .choice{display:flex;align-items:center;gap:14px;padding:13px 14px;border-radius:16px;cursor:pointer;
+          background:#fff;border:1px solid #EEE6F4;text-align:left;width:100%;color:var(--ink);
+          transition:transform .1s, border-color .15s}
+  .choice:active{transform:scale(.98)}
+  .choice .e{font-size:26px}
+  .choice .t{font-weight:800;font-size:15px}
+  .choice .d{font-size:11.5px;color:var(--ink-soft);font-weight:700;margin-top:2px}
+  .choice.warn{border-color:#F3D2C6;background:#FFF6F1}
+  .choice.warn .d{color:#C77A5E}
+  .choice[disabled]{opacity:.45;pointer-events:none}
+
+  /* reaction view inside sheet */
+  .reaction{text-align:center;padding:6px 4px 4px}
+  .reaction .face{font-size:54px;margin:6px 0 10px;animation:pop .5s ease}
+  .reaction .said{font-family:"Fraunces";font-style:italic;font-size:19px;line-height:1.35;margin-bottom:6px}
+  .reaction .res{font-size:13.5px;color:var(--ink-soft);font-weight:700;line-height:1.5;margin-top:10px}
+  .reaction .delta{display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+  .pill{font-size:11px;font-weight:800;padding:5px 11px;border-radius:999px;background:#F0EAF6;color:var(--ink)}
+  .pill.up{background:#DAF0E4;color:#3E8E63}
+  .pill.down{background:#FCE3DA;color:#C5704F}
+  .btn{appearance:none;border:none;width:100%;margin-top:18px;padding:15px;border-radius:16px;cursor:pointer;
+       font-family:"Nunito";font-weight:800;font-size:15px;color:#fff;
+       background:linear-gradient(160deg,#C9A8E8,#A77FD6);box-shadow:0 8px 20px rgba(167,127,214,.4)}
+  .btn:active{transform:translateY(2px)}
+  .btn.ghost{background:none;color:var(--ink-soft);box-shadow:none;margin-top:6px}
+
+  /* memory + future panels reuse sheet */
+  .scroll{max-height:54vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .mem{display:flex;gap:12px;padding:12px 2px;border-bottom:1px dashed #E6DCEF}
+  .mem:last-child{border-bottom:none}
+  .mem .md{font-size:11px;font-weight:800;color:var(--warm);flex:0 0 64px;padding-top:2px}
+  .mem .mt{font-family:"Caveat";font-size:19px;line-height:1.25;color:var(--ink)}
+  .empty{color:var(--ink-soft);font-weight:700;font-size:13.5px;text-align:center;padding:24px 0}
+
+  .future{padding:6px 0 0}
+  .future .path{display:flex;gap:14px;align-items:center;padding:14px;border-radius:18px;background:#fff;
+                border:1px solid #EEE6F4;margin-bottom:12px}
+  .future .path .pe{font-size:34px}
+  .future .path .pt{font-family:"Fraunces";font-size:18px;font-weight:500}
+  .future .path .pd{font-size:12.5px;color:var(--ink-soft);font-weight:600;margin-top:3px;line-height:1.45}
+  .traitbars{margin-top:8px}
+  .tb{margin:11px 0}
+  .tb .lab{display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;color:var(--ink-soft);margin-bottom:5px}
+  .tb .bar{height:8px;border-radius:999px;background:#EFE7F5;overflow:hidden}
+  .tb .fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#CFE3F2,#C9A8E8);transition:width .8s ease}
+
+  /* onboarding */
+  .ob{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;justify-content:center;
+      align-items:center;text-align:center;padding:34px;background:
+      radial-gradient(120% 80% at 30% 0%, var(--peach), transparent 55%),
+      linear-gradient(180deg,var(--lavender),var(--paper))}
+  .ob h1{font-family:"Fraunces";font-weight:500;font-size:30px;margin:18px 0 6px}
+  .ob p{color:var(--ink-soft);font-weight:700;font-size:14px;max-width:300px;line-height:1.55;margin:0 0 24px}
+  .ob .egg{width:150px;height:150px;animation:breathe 2.6s ease-in-out infinite}
+  .ob input{width:100%;max-width:280px;padding:15px 18px;border-radius:16px;border:1px solid #E2D8EC;
+            font-family:"Nunito";font-weight:700;font-size:16px;color:var(--ink);text-align:center;outline:none;
+            background:#fff;margin-bottom:14px}
+  .ob input:focus{border-color:#C9A8E8}
+
+  .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+         background:var(--ink);color:#fff;padding:11px 18px;border-radius:14px;font-weight:700;font-size:13px;
+         z-index:85;opacity:0;transition:all .3s;max-width:86%;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.001s!important;transition-duration:.05s!important}
+  }
+</style>
+</head>
+<body>
+<svg class="grain" xmlns="http://www.w3.org/2000/svg">
+  <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
+  <feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+</svg>
+
+<!-- ONBOARDING -->
+<div class="ob" id="ob">
+  <div class="egg" id="obEgg"></div>
+  <h1>Sesuatu menetas.</h1>
+  <p>Dia belum tahu siapa dirinya. Cara kamu memperlakukannya yang akan membentuknya. Mau kamu panggil apa?</p>
+  <input id="nameInput" maxlength="14" placeholder="beri dia nama..." autocomplete="off" />
+  <button class="btn" id="obStart" style="max-width:280px">Mulai merawat</button>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+  <div class="top">
+    <div class="name-wrap">
+      <span class="pet-name" id="petName">—</span>
+      <span class="day-label" id="dayLabel">Hari ke-1</span>
+    </div>
+    <div class="coins"><span class="c"></span><span id="coinN">0</span></div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="scene" id="scene">
+      <div class="layer hill-back"></div>
+      <div class="layer hill-front"></div>
+      <div class="blob-deco" style="width:70px;height:70px;background:var(--rose);left:12%;top:24%"></div>
+      <div class="blob-deco" style="width:50px;height:50px;background:var(--sky);right:14%;top:18%"></div>
+      <div class="blob-deco" style="width:40px;height:40px;background:var(--peach);right:24%;top:40%;opacity:.4"></div>
+
+      <div class="feeling" id="feeling">
+        <div class="said" id="said">...</div>
+        <div class="hint" id="hint"></div>
+      </div>
+
+      <div class="pet-anchor" id="petAnchor">
+        <div class="aura" id="aura"></div>
+        <div class="creature" id="creatureWrap"></div>
+        <div class="pet-shadow"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tension" id="tensionBox">
+    <span class="dot"></span><span id="tensionText">...</span>
+  </div>
+
+  <div class="actions">
+    <button class="act" data-act="rawat"><span class="ic">🍓</span><span class="lab">Rawat</span><span class="sub">beri makan</span></button>
+    <button class="act" data-act="main"><span class="ic">🎈</span><span class="lab">Main</span><span class="sub">habiskan waktu</span></button>
+    <button class="act" data-act="kerja"><span class="ic">🧺</span><span class="lab">Jelajah</span><span class="sub">cari koin</span></button>
+  </div>
+
+  <div class="nav">
+    <button class="on" data-nav="home"><span class="ni">🏠</span>Rumah</button>
+    <button data-nav="mem"><span class="ni">📖</span>Kenangan</button>
+    <button data-nav="future"><span class="ni">✨</span>Arah</button>
+  </div>
+</div>
+
+<!-- SHEET -->
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================================
+   TEMAN KECIL — relational pet engine (vanilla, offline-first)
+   ========================================================================= */
+const LS_KEY = "tk_save_v1";
+const clamp = (n,a=0,b=100)=>Math.max(a,Math.min(b,n));
+const now = ()=>Date.now();
+
+/* ---- default state ---- */
+function freshState(name){
+  return {
+    name, born: now(), lastSeen: now(), createdDay: now(),
+    // hidden personality
+    trust:30, discipline:35, joy:45, dependency:25, curiosity:50,
+    // needs
+    satiety:70, energy:75,
+    coins:0,
+    traitLocked:null,
+    flags:{ firstPlay:false, trustBud:false, trustDeep:false, firstNeglect:false, firstWork:false },
+    memories:[], // {day, text}
+    tension:"Dia masih malu-malu. Belum benar-benar percaya kamu."
+  };
+}
+
+/* ---- persistence ---- */
+function load(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)); }catch(e){ return null; } }
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
+let S = load();
+
+/* ---- time / day ---- */
+function dayNum(){ return Math.floor((now()-S.born)/86400000)+1; }
+
+/* apply real-time decay since last visit. Tuned for an MVP: gentle. */
+function applyElapsed(){
+  const mins = (now()-S.lastSeen)/60000;
+  if(mins<=0){ S.lastSeen=now(); return 0; }
+  const m = Math.min(mins, 60*24*3); // cap at 3 days of decay
+  S.satiety = clamp(S.satiety - m*0.06);
+  S.energy  = clamp(S.energy  + m*0.08);     // rests while away
+  S.joy     = clamp(S.joy     - m*0.05);
+  // long absence erodes trust if she had grown dependent / attached
+  if(m>180){
+    const bite = Math.min((m-180)/60*0.6, 18);
+    S.trust = clamp(S.trust - bite*(0.4+S.dependency/200));
+    S.joy   = clamp(S.joy - bite*0.5);
+    if(!S.flags.firstNeglect && m>360){
+      S.flags.firstNeglect=true;
+      addMemory("Kamu pergi cukup lama. Dia menunggu, lalu tidur sendiri.");
+    }
+  }
+  S.lastSeen=now();
+  return m;
+}
+
+function addMemory(text){
+  S.memories.push({ day:dayNum(), text });
+  if(S.memories.length>60) S.memories.shift();
+}
+
+/* ---- dominant trait + branching ---- */
+function dominantTrait(){
+  const bond = (S.trust+S.joy)/2;
+  const cand = [
+    {key:"companion", score:bond - Math.max(S.curiosity,S.dependency)*0.3, e:"🌷", t:"Sahabat Setia",
+     d:"Selalu datang saat dipanggil. Tenang, hangat, dan percaya penuh padamu."},
+    {key:"explorer", score:S.curiosity - bond*0.1, e:"🍃", t:"Si Penjelajah",
+     d:"Rasa ingin tahunya besar. Bisa menemukan hal-hal sendiri, tidak takut sendirian."},
+    {key:"independent", score:S.discipline + (50-S.dependency) - 30, e:"🗻", t:"Si Mandiri",
+     d:"Tenang dan tertib. Tidak menuntut banyak, tapi menghargai konsistensimu."},
+    {key:"clingy", score:S.dependency - S.discipline*0.3, e:"🧶", t:"Si Manja",
+     d:"Sangat menempel. Bahagia di dekatmu, tapi rapuh saat ditinggal."},
+  ];
+  cand.sort((a,b)=>b.score-a.score);
+  return cand[0];
+}
+
+/* ---- MOOD: status as emotion, never numbers ---- */
+function deriveMood(){
+  const minsAway = (now()-S.lastSeen)/60000;
+  // priority order: pressing need > relational state
+  if(S.energy<22) return mood("sleep","Dia tertidur pulas...","jangan dibangunkan dulu","#C9C2E0",.3,"😴");
+  if(S.satiety<25) return mood("sad","Perutnya keroncongan. Dia meliriki tanganmu.","dia lapar","#F3C9B6",.4,"🍽️");
+  if(S.trust<22) return mood("cold","Dia menjaga jarak, matanya awas.","belum mempercayaimu","#BFC8D6",.25,"…");
+  if(S.flags.firstNeglect && S.joy<35) return mood("cold","Dia melihatmu, lalu memalingkan wajah.","dia kecewa","#B9C2D4",.28,"💧");
+  if(S.energy<38) return mood("tired","Matanya berat, gerakannya pelan.","dia lelah","#D6CCE6",.32);
+  if(S.curiosity>68 && S.energy>45) return mood("curious","Dia menatap ke kejauhan, ekornya bergetar penasaran.","dia ingin menjelajah","#BFE0CE",.45,"❓");
+  if(S.joy>70 && S.trust>55) return mood("happy","Begitu melihatmu, dia berseri dan melompat kecil.","dia bahagia kamu kembali","#FFD3C2",.6,"💛");
+  if(S.joy>55) return mood("happy","Dia menyambutmu dengan riang.","suasana hatinya baik","#FFDED0",.5);
+  if(S.dependency>60) return mood("happy","Dia langsung menempel, tak mau lepas.","dia sangat bergantung padamu","#F8D0DE",.5,"🫧");
+  return mood("calm","Dia menoleh tenang ke arahmu.","menunggu kamu","#E6D8F0",.4);
+}
+function mood(key,said,hint,col,op,emote){ return {key,said,hint,col,op,emote}; }
+
+/* ============================== RENDER ============================== */
+function creatureSVG(){
+  return `<svg viewBox="0 0 200 200" id="creature">
+    <defs>
+      <radialGradient id="body" cx="40%" cy="32%" r="75%">
+        <stop offset="0%" stop-color="#FFFFFF"/>
+        <stop offset="42%" stop-color="var(--c-body,#FFE0EC)"/>
+        <stop offset="100%" stop-color="var(--c-body2,#F4B7CE)"/>
+      </radialGradient>
+      <radialGradient id="cheek" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#FF9FB6" stop-opacity=".75"/>
+        <stop offset="100%" stop-color="#FF9FB6" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <!-- ears -->
+    <path class="ear" d="M58 64 Q44 26 70 44 Q72 60 64 70 Z" fill="var(--c-body2,#F4B7CE)"/>
+    <path class="ear" d="M142 64 Q156 26 130 44 Q128 60 136 70 Z" fill="var(--c-body2,#F4B7CE)"/>
+    <!-- body -->
+    <ellipse cx="100" cy="118" rx="68" ry="62" fill="url(#body)"/>
+    <!-- cheeks -->
+    <ellipse cx="64" cy="124" rx="15" ry="11" fill="url(#cheek)"/>
+    <ellipse cx="136" cy="124" rx="15" ry="11" fill="url(#cheek)"/>
+    <!-- feet -->
+    <ellipse cx="78" cy="176" rx="16" ry="9" fill="var(--c-body2,#F4B7CE)"/>
+    <ellipse cx="122" cy="176" rx="16" ry="9" fill="var(--c-body2,#F4B7CE)"/>
+    <!-- EYES (groups toggled by mood class on svg) -->
+    <g class="eyes eyes-open">
+      <ellipse cx="78" cy="108" rx="9" ry="11" fill="#4A4360"/>
+      <ellipse cx="122" cy="108" rx="9" ry="11" fill="#4A4360"/>
+      <circle cx="81" cy="104" r="3" fill="#fff"/><circle cx="125" cy="104" r="3" fill="#fff"/>
+    </g>
+    <g class="eyes eyes-happy" style="display:none">
+      <path d="M68 110 Q78 98 88 110" stroke="#4A4360" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M112 110 Q122 98 132 110" stroke="#4A4360" stroke-width="5" fill="none" stroke-linecap="round"/>
+    </g>
+    <g class="eyes eyes-sleep" style="display:none">
+      <path d="M68 110 Q78 118 88 110" stroke="#4A4360" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M112 110 Q122 118 132 110" stroke="#4A4360" stroke-width="5" fill="none" stroke-linecap="round"/>
+    </g>
+    <g class="eyes eyes-side" style="display:none">
+      <ellipse cx="84" cy="108" rx="8" ry="10" fill="#4A4360"/>
+      <ellipse cx="128" cy="108" rx="8" ry="10" fill="#4A4360"/>
+    </g>
+    <g class="eyes eyes-sad" style="display:none">
+      <path d="M70 104 Q78 100 86 106" stroke="#4A4360" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M114 106 Q122 100 130 104" stroke="#4A4360" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="78" cy="112" rx="6" ry="8" fill="#4A4360"/>
+      <ellipse cx="122" cy="112" rx="6" ry="8" fill="#4A4360"/>
+    </g>
+    <!-- mouth -->
+    <path class="mouth" d="M92 134 Q100 140 108 134" stroke="#4A4360" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
+let lastMoodKey=null;
+function render(){
+  const M = deriveMood();
+  const anchor = document.getElementById('petAnchor');
+  anchor.className = 'pet-anchor m-'+M.key;
+
+  // feeling
+  document.getElementById('said').textContent = M.said;
+  document.getElementById('hint').textContent = M.hint;
+
+  // aura = relationship as light; brightness from trust, hue from mood
+  const aura = document.getElementById('aura');
+  aura.style.setProperty('--aura-col', M.col);
+  aura.style.setProperty('--aura-op', (M.op*(0.45+S.trust/180)).toFixed(2));
+
+  // body tint shifts subtly with joy (warmer when happy, paler when low)
+  const svg = document.getElementById('creature');
+  if(svg){
+    const warm = clamp(S.joy,20,95)/100;
+    svg.style.setProperty('--c-body', `hsl(${340- (1-warm)*30}, ${55+warm*25}%, ${88}%)`);
+    svg.style.setProperty('--c-body2', `hsl(${338-(1-warm)*30}, ${50+warm*22}%, ${72}%)`);
+    // eyes by mood
+    const show = (cls)=>svg.querySelectorAll('.eyes').forEach(g=>g.style.display=g.classList.contains(cls)?'':'none');
+    const mouth = svg.querySelector('.mouth');
+    if(M.key==='happy'){ show('eyes-happy'); mouth.setAttribute('d','M88 132 Q100 146 112 132'); }
+    else if(M.key==='sleep'){ show('eyes-sleep'); mouth.setAttribute('d','M94 136 Q100 139 106 136'); }
+    else if(M.key==='sad'){ show('eyes-sad'); mouth.setAttribute('d','M92 140 Q100 134 108 140'); }
+    else if(M.key==='cold'){ show('eyes-side'); mouth.setAttribute('d','M93 138 L107 138'); }
+    else if(M.key==='tired'){ show('eyes-sleep'); mouth.setAttribute('d','M94 137 Q100 140 106 137'); }
+    else if(M.key==='curious'){ show('eyes-open'); mouth.setAttribute('d','M95 135 Q100 141 105 135'); }
+    else { show('eyes-open'); mouth.setAttribute('d','M92 134 Q100 140 108 134'); }
+  }
+
+  if(M.emote && M.key!==lastMoodKey) floatEmote(M.emote);
+  lastMoodKey = M.key;
+
+  // chrome
+  document.getElementById('coinN').textContent = S.coins;
+  document.getElementById('petName').textContent = S.name;
+  document.getElementById('dayLabel').textContent = 'Hari ke-'+dayNum();
+  document.getElementById('tensionText').textContent = S.tension;
+}
+
+function floatEmote(ch){
+  const a=document.getElementById('petAnchor');
+  const e=document.createElement('div'); e.className='emote'; e.textContent=ch;
+  e.style.left=(48+Math.random()*20)+'%';
+  a.appendChild(e); setTimeout(()=>e.remove(),1900);
+}
+
+/* parallax tilt on pointer move */
+function bindTilt(){
+  const stage=document.getElementById('stage'), scene=document.getElementById('scene');
+  stage.addEventListener('pointermove',e=>{
+    const r=stage.getBoundingClientRect();
+    const x=(e.clientX-r.left)/r.width-0.5, y=(e.clientY-r.top)/r.height-0.5;
+    scene.style.transform=`rotateY(${x*7}deg) rotateX(${-y*5}deg)`;
+  });
+  stage.addEventListener('pointerleave',()=>scene.style.transform='');
+  // poke the creature
+  document.getElementById('creatureWrap').addEventListener('click',()=>{
+    const c=document.getElementById('creature'); c.classList.remove('react-pop'); void c.offsetWidth; c.classList.add('react-pop');
+    if(S.trust>40){ floatEmote('💛'); S.joy=clamp(S.joy+1); }
+    else { floatEmote('?'); }
+    save();
+  });
+}
+
+/* ============================== INTERACTIONS ============================== */
+const FOODS = [
+  {id:'berry', e:'🍓', t:'Beri liar', d:'sederhana, dia suka', sat:22, cost:0},
+  {id:'cake',  e:'🧁', t:'Kue manis', d:'enak, bikin manja (+ketergantungan)', sat:34, cost:3, dep:8},
+  {id:'leaf',  e:'🥗', t:'Daun sehat', d:'kurang menarik, melatih kesabaran', sat:18, cost:0, disc:6, joyHit:-3},
+];
+
+function openSheet(html){ document.getElementById('sheetBody').innerHTML=html;
+  document.getElementById('scrim').classList.add('show'); document.getElementById('sheet').classList.add('show'); }
+function closeSheet(){ document.getElementById('scrim').classList.remove('show'); document.getElementById('sheet').classList.remove('show'); }
+
+/* reaction helper: does she accept, hesitate, or refuse? */
+function reactTone(kind){
+  if(kind==='kerja') return S.energy<30?'refuse':(S.joy<30?'hesitate':'accept');
+  if(kind==='main')  return S.energy<25?'refuse':(S.trust<25?'hesitate':'accept');
+  if(kind==='rawat') return S.satiety>85?'refuse':(S.trust<20?'hesitate':'accept');
+  return 'accept';
+}
+
+function showReaction({face, said, res, deltas, after}){
+  const dpills = deltas.map(d=>`<span class="pill ${d.dir}">${d.label}</span>`).join('');
+  openSheet(`<div class="reaction">
+      <div class="face">${face}</div>
+      <div class="said">"${said}"</div>
+      ${res?`<div class="res">${res}</div>`:''}
+      <div class="delta">${dpills}</div>
+      <button class="btn" id="reactOk">lanjut</button>
+    </div>`);
+  document.getElementById('reactOk').onclick=()=>{ closeSheet(); if(after)after(); render(); save(); };
+}
+
+/* --- RAWAT --- */
+function actRawat(){
+  const tone=reactTone('rawat');
+  if(tone==='refuse'){
+    openSheet(`<div class="reaction"><div class="face">🙅</div>
+      <div class="said">"Aku masih kenyang..."</div>
+      <div class="res">Memaksa makan saat kenyang menurunkan kepercayaan. Dia mau didengar, bukan diberi terus.</div>
+      <button class="btn ghost" onclick="closeSheet()">mengerti</button></div>`);
+    return;
+  }
+  const items = FOODS.map(f=>{
+    const dis = f.cost>S.coins ? 'disabled' : '';
+    return `<button class="choice" ${dis} data-food="${f.id}">
+      <span class="e">${f.e}</span>
+      <span><span class="t">${f.t}</span><br><span class="d">${f.d}${f.cost?` · ${f.cost} koin`:''}</span></span>
+    </button>`;
+  }).join('');
+  openSheet(`<h3>Beri makan ${S.name}</h3><p class="s">Apa yang kamu pilih ikut membentuk dia.</p>
+     <div class="choices">${items}</div>`);
+  document.querySelectorAll('[data-food]').forEach(b=>b.onclick=()=>{
+    const f=FOODS.find(x=>x.id===b.dataset.food);
+    const hesitate = reactTone('rawat')==='hesitate';
+    S.coins-=f.cost||0;
+    S.satiety=clamp(S.satiety+f.sat);
+    S.trust=clamp(S.trust + (hesitate?1:3));
+    S.dependency=clamp(S.dependency + (f.dep||2));
+    if(f.disc) S.discipline=clamp(S.discipline+f.disc);
+    if(f.joyHit) S.joy=clamp(S.joy+f.joyHit); else S.joy=clamp(S.joy+2);
+    const deltas=[{dir:'up',label:'kenyang'},{dir:'up',label:'percaya'}];
+    if(f.dep||f.id==='cake') deltas.push({dir:'down',label:'makin manja'});
+    if(f.disc) deltas.push({dir:'up',label:'sabar'});
+    checkMilestones();
+    S.tension = pickTension('rawat', f);
+    showReaction({
+      face: hesitate?'🥺':'😋',
+      said: hesitate? 'Hmm... boleh deh.' : 'Mmm, ini enak!',
+      res: hesitate? 'Dia masih ragu padamu, tapi mau menerima. Konsistensi pelan-pelan membangun percaya.' : 'Dia makan dengan lahap dan mendekat sedikit ke arahmu.',
+      deltas
+    });
+  });
+}
+
+/* --- MAIN --- */
+function actMain(){
+  const tone=reactTone('main');
+  if(tone==='refuse'){
+    openSheet(`<div class="reaction"><div class="face">😪</div>
+      <div class="said">"Aku terlalu lelah buat main..."</div>
+      <div class="res">Dia butuh istirahat dulu. Memaksa hanya menguras energinya.</div>
+      <button class="btn ghost" onclick="closeSheet()">biarkan istirahat</button></div>`);
+    return;
+  }
+  const games=[
+    {id:'ball', e:'⚽', t:'Lempar bola', d:'seru, energi terkuras', joy:16, en:-18, tr:4},
+    {id:'call', e:'📣', t:'Panggil namanya', d:'lembut, menguji kepercayaan', joy:8, en:-4, tr:7},
+    {id:'cuddle', e:'🫂', t:'Peluk', d:'menenangkan, mendekatkan', joy:11, en:-3, tr:6, dep:5},
+  ];
+  const items=games.map(g=>`<button class="choice" data-g="${g.id}">
+      <span class="e">${g.e}</span><span><span class="t">${g.t}</span><br><span class="d">${g.d}</span></span></button>`).join('');
+  openSheet(`<h3>Main bareng ${S.name}</h3><p class="s">Cara kamu bermain mengajarinya siapa kamu baginya.</p>
+     <div class="choices">${items}</div>`);
+  document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{
+    const g=games.find(x=>x.id===b.dataset.g);
+    const hesitate = reactTone('main')==='hesitate';
+    let said,res,face;
+    if(g.id==='call'){
+      if(S.trust>40){ S.trust=clamp(S.trust+g.tr); said='*berlari menghampiri*'; res='Dia datang begitu dipanggil. Itu tanda dia benar-benar mempercayaimu.'; face='🥰'; }
+      else { S.trust=clamp(S.trust+2); said='*menoleh ragu, lalu mendekat pelan*'; res='Dia belum sepenuhnya yakin, tapi mulai menanggapi suaramu.'; face='🙂'; }
+    } else { face=hesitate?'😯':'😄'; said=hesitate?'Eh... oke!':'Yeay, ayo!'; res='Kalian menghabiskan waktu bersama. Dia tampak lebih dekat sekarang, walau jadi capek.'; }
+    S.joy=clamp(S.joy+g.joy); S.energy=clamp(S.energy+g.en); S.trust=clamp(S.trust+(g.tr||0));
+    if(g.dep) S.dependency=clamp(S.dependency+g.dep);
+    S.curiosity=clamp(S.curiosity+1);
+    const deltas=[{dir:'up',label:'senang'},{dir:'up',label:'lebih dekat'},{dir:'down',label:'capek'}];
+    checkMilestones();
+    S.tension=pickTension('main',g);
+    showReaction({face,said,res,deltas});
+  });
+}
+
+/* --- KERJA / JELAJAH --- */
+function actKerja(){
+  const tone=reactTone('kerja');
+  if(tone==='refuse'){
+    openSheet(`<div class="reaction"><div class="face">😵‍💫</div>
+      <div class="said">"Aku nggak sanggup jalan jauh sekarang..."</div>
+      <div class="res">Energinya habis. Memaksanya bekerja saat lelah merusak hubungan kalian.</div>
+      <button class="btn ghost" onclick="closeSheet()">jangan dipaksa</button></div>`);
+    return;
+  }
+  const warn = S.joy<45 || S.energy<45;
+  openSheet(`<h3>Ajak menjelajah</h3>
+    <p class="s">Dia bisa mencari koin di luar. Tapi terlalu sering, dan dia akan merasa cuma dipakai.</p>
+    <div class="choices">
+      <button class="choice" data-k="short"><span class="e">🌿</span>
+        <span><span class="t">Jelajah singkat</span><br><span class="d">koin sedikit, dia tetap senang · rasa ingin tahu naik</span></span></button>
+      <button class="choice ${warn?'warn':''}" data-k="long"><span class="e">⛏️</span>
+        <span><span class="t">Kerja keras</span><br><span class="d">koin lebih banyak, tapi joy & kehangatan turun</span></span></button>
+    </div>`);
+  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{
+    const long=b.dataset.k==='long';
+    const gain= long? (8+Math.floor(Math.random()*6)) : (3+Math.floor(Math.random()*3));
+    S.coins+=gain; S.energy=clamp(S.energy-(long?22:12)); S.curiosity=clamp(S.curiosity+(long?2:6));
+    let deltas=[{dir:'up',label:`+${gain} koin`},{dir:'down',label:'capek'}];
+    let face,said,res;
+    if(long){
+      S.joy=clamp(S.joy-7); S.trust=clamp(S.trust-3); S.discipline=clamp(S.discipline+4);
+      deltas.push({dir:'down',label:'agak dingin'});
+      face='😓'; said='*bekerja tanpa banyak bicara*';
+      res=`Kamu dapat ${gain} koin. Tapi dia jadi lebih dingin, seperti merasa hanya berguna saat menghasilkan.`;
+    } else {
+      S.joy=clamp(S.joy+3); S.curiosity=clamp(S.curiosity+4);
+      face='🧐'; said='*mengendus-endus penasaran*';
+      res=`Kalian menemukan ${gain} koin sambil jalan-jalan. Rasa ingin tahunya tumbuh.`;
+    }
+    if(!S.flags.firstWork){ S.flags.firstWork=true; addMemory(`${S.name} ikut menjelajah bersamamu untuk pertama kalinya.`); }
+    S.tension=pickTension('kerja',{long});
+    showReaction({face,said,res,deltas});
+  });
+}
+
+/* milestones write themselves into memory */
+function checkMilestones(){
+  if(!S.flags.firstPlay){ S.flags.firstPlay=true; addMemory(`Hari ini kamu pertama kali benar-benar bermain dengan ${S.name}.`); }
+  if(!S.flags.trustBud && S.trust>=45){ S.flags.trustBud=true; addMemory(`${S.name} mulai mempercayaimu. Dia tidak lagi menjaga jarak.`); }
+  if(!S.flags.trustDeep && S.trust>=78){ S.flags.trustDeep=true; addMemory(`${S.name} percaya penuh padamu sekarang. Dia merasa aman.`); }
+}
+
+/* micro-tension: never a perfect state */
+function pickTension(kind, opt){
+  const T={
+    rawat:[
+      `${S.name} kenyang sekarang... tapi jadi lengket, tak mau kamu beranjak.`,
+      `Perutnya senang. Tapi matanya bilang dia ingin diajak main juga.`,
+    ],
+    main:[
+      `Dia senang sekali... tapi sekarang lelah, kelopaknya mulai berat.`,
+      `Kalian makin dekat. Tapi dia jadi makin sulit kamu tinggal.`,
+    ],
+    kerja: opt&&opt.long ? [
+      `Koinmu bertambah. Tapi ada jarak baru di matanya yang belum pulih.`,
+      `Dia bekerja untukmu. Pertanyaannya: apakah dia masih merasa dicintai?`,
+    ] : [
+      `Dia pulang penuh rasa ingin tahu... dan sedikit lapar dari perjalanan.`,
+      `Ada kilau penasaran di matanya. Dia ingin menjelajah lebih jauh lagi.`,
+    ],
+  };
+  const arr=T[kind]; return arr[Math.floor(Math.random()*arr.length)];
+}
+
+/* ============================== PANELS ============================== */
+function panelMemories(){
+  const items = S.memories.slice().reverse().map(m=>`<div class="mem">
+      <span class="md">Hari ke-${m.day}</span><span class="mt">${m.text}</span></div>`).join('');
+  openSheet(`<h3>Buku kenangan</h3><p class="s">Dia mengingat caramu memperlakukannya.</p>
+    <div class="scroll">${items||'<div class="empty">Belum ada kenangan. Mulailah merawatnya.</div>'}</div>
+    <button class="btn ghost" onclick="closeSheet()">tutup</button>`);
+}
+
+function panelFuture(){
+  const dom=dominantTrait();
+  const traits=[
+    {k:'Percaya', v:S.trust},{k:'Bahagia', v:S.joy},{k:'Ingin tahu', v:S.curiosity},
+    {k:'Kemandirian', v:S.discipline},{k:'Ketergantungan', v:S.dependency},
+  ];
+  const bars=traits.map(t=>`<div class="tb"><div class="lab"><span>${t.k}</span></div>
+     <div class="bar"><div class="fill" style="width:${clamp(t.v)}%"></div></div></div>`).join('');
+  openSheet(`<h3>Ke arah mana dia tumbuh?</h3>
+    <p class="s">Belum pasti. Tergantung lanjutan caramu memperlakukannya.</p>
+    <div class="future">
+      <div class="path"><span class="pe">${dom.e}</span>
+        <span><div class="pt">Menuju: ${dom.t}</div><div class="pd">${dom.d}</div></span></div>
+      <div class="traitbars">${bars}</div>
+    </div>
+    <button class="btn ghost" onclick="closeSheet()">tutup</button>`);
+}
+
+/* ============================== WIRING ============================== */
+function startApp(){
+  document.getElementById('ob').style.display='none';
+  document.getElementById('app').style.display='flex';
+  document.getElementById('creatureWrap').innerHTML=creatureSVG();
+  applyElapsed();
+  render(); save(); bindTilt();
+
+  // re-engagement line if she was alone a while
+  const away=(now()-(S._reLast||0));
+  greeting();
+}
+function greeting(){
+  const mins=(now()-S.born)/60000;
+  // light welcome-back toast based on absence handled in applyElapsed flags
+}
+
+document.querySelectorAll('.act').forEach(b=>b.onclick=()=>{
+  const a=b.dataset.act;
+  if(a==='rawat')actRawat(); if(a==='main')actMain(); if(a==='kerja')actKerja();
+});
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  const n=b.dataset.nav;
+  if(n==='mem')panelMemories(); else if(n==='future')panelFuture(); else closeSheet();
+  if(n!=='home') setTimeout(()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('on'));
+    document.querySelector('[data-nav="home"]').classList.add('on');},50);
+});
+document.getElementById('scrim').onclick=closeSheet;
+
+/* onboarding */
+document.getElementById('obEgg').innerHTML=creatureSVG();
+document.getElementById('obStart').onclick=()=>{
+  const nm=(document.getElementById('nameInput').value||'').trim()||'Mochi';
+  S=freshState(nm); addMemory(`${nm} menetas. Hari pertama kalian bersama.`); save(); startApp();
+};
+document.getElementById('nameInput').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('obStart').click();});
+
+/* boot */
+if(S && S.name){ startApp(); }
+else { document.getElementById('ob').style.display='flex'; }
+
+/* keep things alive while open + persist on hide */
+setInterval(()=>{ if(S&&S.name){ applyElapsed(); render(); save(); } }, 30000);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ S&&save(); } else if(S&&S.name){ applyElapsed(); render(); save(); }});
+
+/* service worker for offline */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
